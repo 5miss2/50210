@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+
+{% block title %}库存盘点 - 珠宝库存管理系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item active" aria-current="page">库存盘点</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row mb-3">
+    <div class="col-md-6">
+        <h4><i class="bi bi-clipboard-check me-2" style="color: var(--primary-gold);"></i>库存盘点</h4>
+    </div>
+    <div class="col-md-6 text-md-end">
+        <a href="{{ url_for('stock_checks.create') }}" class="btn btn-gold">
+            <i class="bi bi-plus-circle me-1"></i>新建盘点
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-list-ul me-2"></i>盘点记录
+        <span class="badge bg-secondary ms-2">共 {{ checks|length }} 条</span>
+    </div>
+    <div class="card-body">
+        {% if checks %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>盘点单号</th>
+                        <th>盘点类型</th>
+                        <th>总数量</th>
+                        <th>已盘</th>
+                        <th>正常</th>
+                        <th>盘亏</th>
+                        <th>盘盈</th>
+                        <th>状态</th>
+                        <th>盘点时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for check in checks %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('stock_checks.detail', check_id=check.id) }}" class="text-decoration-none fw-bold">
+                                {{ check.check_no }}
+                            </a>
+                        </td>
+                        <td>
+                            {% if check.check_type == 'full' %}
+                            <span class="badge bg-primary">全盘</span>
+                            {% elif check.check_type == 'partial' %}
+                            <span class="badge bg-info">抽盘</span>
+                            {% elif check.check_type == 'category' %}
+                            <span class="badge bg-warning">分类盘点</span>
+                            {% else %}
+                            <span class="badge bg-secondary">{{ check.check_type }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ check.total_items_count }}</td>
+                        <td>{{ check.checked_items_count }}/{{ check.total_items_count }}</td>
+                        <td><span class="text-success">{{ check.normal_count }}</span></td>
+                        <td><span class="text-danger">{{ check.shortage_count }}</span></td>
+                        <td><span class="text-info">{{ check.surplus_count }}</span></td>
+                        <td>
+                            {% if check.status == 'in_progress' %}
+                            <span class="badge badge-pending">进行中</span>
+                            {% elif check.status == 'completed' %}
+                            <span class="badge badge-completed">已完成</span>
+                            {% elif check.status == 'cancelled' %}
+                            <span class="badge bg-secondary">已取消</span>
+                            {% else %}
+                            <span class="badge bg-secondary">{{ check.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-muted small">{{ check.check_date.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>
+                            <a href="{{ url_for('stock_checks.detail', check_id=check.id) }}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-clipboard-check" style="font-size: 3rem;"></i>
+            <p class="mt-2">暂无盘点记录</p>
+            <a href="{{ url_for('stock_checks.create') }}" class="btn btn-gold btn-sm mt-2">
+                <i class="bi bi-plus-circle me-1"></i>新建盘点
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

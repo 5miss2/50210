@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+
+{% block title %}页面未找到 - 珠宝库存管理系统{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center align-items-center" style="min-height: 70vh;">
+    <div class="col-md-6 text-center">
+        <div class="display-1 text-muted mb-4">
+            <i class="bi bi-question-circle"></i> 404
+        </div>
+        <h2 class="mb-3">页面未找到</h2>
+        <p class="text-muted mb-4">抱歉，您访问的页面不存在或已被移除。</p>
+        <div class="d-flex justify-content-center gap-3">
+            <a href="{{ url_for('main.index') }}" class="btn btn-gold">
+                <i class="bi bi-house me-1"></i>返回首页
+            </a>
+            <button onclick="history.back()" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i>返回上页
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}

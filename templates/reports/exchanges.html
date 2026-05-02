@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+
+{% block title %}置换报表 - 珠宝库存管理系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('reports.index') }}">报表统计</a></li>
+                <li class="breadcrumb-item active" aria-current="page">置换报表</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row mb-3">
+    <div class="col-md-6">
+        <h4><i class="bi bi-arrow-left-right me-2" style="color: var(--primary-gold);"></i>置换报表</h4>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="GET" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label">开始日期</label>
+                <input type="date" class="form-control" name="start_date" value="{{ start_date.strftime('%Y-%m-%d') }}">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">结束日期</label>
+                <input type="date" class="form-control" name="end_date" value="{{ end_date.strftime('%Y-%m-%d') }}">
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-outline-primary w-100">
+                    <i class="bi bi-search me-1"></i>查询
+                </button>
+            </div>
+            <div class="col-md-2">
+                <a href="{{ url_for('reports.exchanges') }}" class="btn btn-outline-secondary w-100">
+                    重置
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="value">{{ total_exchanges }}</div>
+            <div class="label">置换笔数</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card green">
+            <div class="value">{{ "%.3f"|format(total_old_gold_weight) }}g</div>
+            <div class="label">旧金回收重量</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card purple">
+            <div class="value">¥{{ "%.2f"|format(total_new_items_value) }}</div>
+            <div class="label">新品销售价值</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card blue">
+            <div class="value">¥{{ "%.2f"|format(total_fee) }}</div>
+            <div class="label">工费收入</div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-info-circle me-2"></i>置换业务分析
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-4 mb-3">
+                <div class="p-3 bg-light rounded text-center">
+                    <div class="text-muted">旧金回收价值</div>
+                    <h3 class="text-success mt-2">¥{{ "%.2f"|format(total_old_gold_value) }}</h3>
+                </div>
+            </div>
+            <div class="col-md-4 mb-3">
+                <div class="p-3 bg-light rounded text-center">
+                    <div class="text-muted">顾客补差总额</div>
+                    <h3 class="{% if total_difference > 0 %}text-primary{% elif total_difference < 0 %}text-success{% else %}text-muted{% endif %} mt-2">
+                        {% if total_difference > 0 %}
+                        +¥{{ "%.2f"|format(total_difference) }}
+                        {% elif total_difference < 0 %}
+                        -¥{{ "%.2f"|format(-total_difference) }}
+                        {% else %}
+                        ¥0.00
+                        {% endif %}
+                    </h3>
+                </div>
+            </div>
+            <div class="col-md-4 mb-3">
+                <div class="p-3 bg-light rounded text-center">
+                    <div class="text-muted">平均旧金重/单</div>
+                    <h3 class="text-secondary mt-2">
+                        {{ "%.3f"|format(total_old_gold_weight / total_exchanges if total_exchanges > 0 else 0) }}g
+                    </h3>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

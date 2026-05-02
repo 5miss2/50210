@@ -1,0 +1,170 @@
+{% extends 'base.html' %}
+
+{% block title %}编辑饰品 - 珠宝库存管理系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('items.list') }}">饰品管理</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('items.detail', item_id=item.id) }}">{{ item.name }}</a></li>
+                <li class="breadcrumb-item active" aria-current="page">编辑</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row mb-3">
+    <div class="col-md-6">
+        <h4><i class="bi bi-pencil me-2" style="color: var(--primary-gold);"></i>编辑饰品信息</h4>
+    </div>
+    <div class="col-md-6 text-md-end">
+        <span class="badge bg-info">系统编码: {{ item.item_code }}</span>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-info-circle me-2"></i>基本信息
+    </div>
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('items.edit', item_id=item.id) }}">
+            <div class="row mb-3">
+                <div class="col-md-4">
+                    <label class="form-label">饰品名称 <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" name="name" value="{{ item.name }}" required>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">分类</label>
+                    <select class="form-select" name="category_id" id="categorySelect">
+                        <option value="">请选择分类</option>
+                        {% for cat in categories %}
+                        <option value="{{ cat.id }}" data-name="{{ cat.name }}" {% if item.category_id == cat.id %}selected{% endif %}>
+                            {{ cat.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                    <input type="hidden" name="category_name" id="categoryName" value="{{ item.category_name }}">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">款式</label>
+                    <input type="text" class="form-control" name="style" value="{{ item.style or '' }}">
+                </div>
+            </div>
+            
+            <div class="row mb-3">
+                <div class="col-md-4">
+                    <label class="form-label">材质</label>
+                    <select class="form-select" name="material">
+                        <option value="">请选择材质</option>
+                        <option value="黄金" {% if item.material == '黄金' %}selected{% endif %}>黄金</option>
+                        <option value="铂金" {% if item.material == '铂金' %}selected{% endif %}>铂金</option>
+                        <option value="K金" {% if item.material == 'K金' %}selected{% endif %}>K金</option>
+                        <option value="银" {% if item.material == '银' %}selected{% endif %}>银</option>
+                        <option value="其他" {% if item.material == '其他' %}selected{% endif %}>其他</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">纯度</label>
+                    <select class="form-select" name="purity">
+                        <option value="">请选择纯度</option>
+                        <option value="999" {% if item.purity == '999' %}selected{% endif %}>足金999</option>
+                        <option value="9999" {% if item.purity == '9999' %}selected{% endif %}>足金9999</option>
+                        <option value="Au750" {% if item.purity == 'Au750' %}selected{% endif %}>Au750(18K)</option>
+                        <option value="Au916" {% if item.purity == 'Au916' %}selected{% endif %}>Au916(22K)</option>
+                        <option value="Pt950" {% if item.purity == 'Pt950' %}selected{% endif %}>Pt950</option>
+                        <option value="Pt990" {% if item.purity == 'Pt990' %}selected{% endif %}>Pt990</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">金重 (克)</label>
+                    <input type="number" step="0.001" class="form-control" name="weight" value="{{ item.weight }}" min="0">
+                </div>
+            </div>
+            
+            <div class="row mb-3">
+                <div class="col-md-4">
+                    <label class="form-label">宝石种类</label>
+                    <input type="text" class="form-control" name="gemstone" value="{{ item.gemstone or '' }}">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">石重 (克)</label>
+                    <input type="number" step="0.001" class="form-control" name="gemstone_weight" value="{{ item.gemstone_weight }}" min="0">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">尺寸</label>
+                    <input type="text" class="form-control" name="size" value="{{ item.size or '' }}">
+                </div>
+            </div>
+            
+            <div class="row mb-3">
+                <div class="col-md-4">
+                    <label class="form-label">颜色</label>
+                    <input type="text" class="form-control" name="color" value="{{ item.color or '' }}">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">进货价 (元)</label>
+                    <input type="number" step="0.01" class="form-control" name="purchase_price" value="{{ item.purchase_price }}" min="0">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">成本价 (元)</label>
+                    <input type="number" step="0.01" class="form-control" name="cost_price" value="{{ item.cost_price }}" min="0">
+                </div>
+            </div>
+            
+            <div class="row mb-3">
+                <div class="col-md-4">
+                    <label class="form-label">建议售价 (元)</label>
+                    <input type="number" step="0.01" class="form-control" name="suggested_price" value="{{ item.suggested_price }}" min="0">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">存放位置</label>
+                    <input type="text" class="form-control" name="location" value="{{ item.location or '' }}">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">供应商</label>
+                    <input type="text" class="form-control" name="supplier" value="{{ item.supplier or '' }}">
+                </div>
+            </div>
+            
+            <div class="row mb-3">
+                <div class="col-md-4">
+                    <label class="form-label">进货日期</label>
+                    <input type="date" class="form-control" name="purchase_date" value="{{ item.purchase_date.strftime('%Y-%m-%d') if item.purchase_date else '' }}">
+                </div>
+                <div class="col-md-8">
+                    <label class="form-label">描述</label>
+                    <input type="text" class="form-control" name="description" value="{{ item.description or '' }}">
+                </div>
+            </div>
+            
+            <div class="row mb-4">
+                <div class="col-12">
+                    <label class="form-label">备注</label>
+                    <textarea class="form-control" name="remarks" rows="2">{{ item.remarks or '' }}</textarea>
+                </div>
+            </div>
+            
+            <div class="d-flex justify-content-between">
+                <a href="{{ url_for('items.detail', item_id=item.id) }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-1"></i>取消
+                </a>
+                <button type="submit" class="btn btn-gold">
+                    <i class="bi bi-save me-1"></i>保存修改
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('categorySelect').addEventListener('change', function() {
+    const selectedOption = this.options[this.selectedIndex];
+    document.getElementById('categoryName').value = selectedOption.getAttribute('data-name') || '';
+});
+</script>
+{% endblock %}

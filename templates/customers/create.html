@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+
+{% block title %}新增客户 - 珠宝库存管理系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('customers.list') }}">客户管理</a></li>
+                <li class="breadcrumb-item active" aria-current="page">新增客户</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row mb-3">
+    <div class="col-md-6">
+        <h4><i class="bi bi-person-plus me-2" style="color: var(--primary-gold);"></i>新增客户</h4>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle me-2"></i>基本信息
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('customers.create') }}">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">客户姓名 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="name" placeholder="请输入客户姓名" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">联系电话</label>
+                            <input type="text" class="form-control" name="phone" placeholder="请输入手机号码">
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">会员卡号</label>
+                            <input type="text" class="form-control" name="member_card" placeholder="请输入会员卡号">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">会员等级</label>
+                            <select class="form-select" name="member_level">
+                                <option value="普通">普通</option>
+                                <option value="银卡">银卡</option>
+                                <option value="金卡">金卡</option>
+                                <option value="钻石">钻石</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label">性别</label>
+                            <select class="form-select" name="gender">
+                                <option value="">请选择</option>
+                                <option value="男">男</option>
+                                <option value="女">女</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">生日</label>
+                            <input type="date" class="form-control" name="birthday">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">邮箱</label>
+                            <input type="email" class="form-control" name="email" placeholder="请输入邮箱">
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-12">
+                            <label class="form-label">地址</label>
+                            <textarea class="form-control" name="address" rows="2" placeholder="请输入地址"></textarea>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <label class="form-label">备注</label>
+                            <textarea class="form-control" name="remarks" rows="2" placeholder="其他备注信息"></textarea>
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('customers.list') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left me-1"></i>返回
+                        </a>
+                        <button type="submit" class="btn btn-gold">
+                            <i class="bi bi-save me-1"></i>保存客户
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
