@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+
+{% block title %}录入金价 - 珠宝库存管理系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('gold_prices.list') }}">金价管理</a></li>
+                <li class="breadcrumb-item active" aria-current="page">录入金价</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row mb-3">
+    <div class="col-md-6">
+        <h4><i class="bi bi-plus-circle me-2" style="color: var(--primary-gold);"></i>录入金价</h4>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle me-2"></i>金价信息
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('gold_prices.create') }}">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">金价日期</label>
+                            <input type="date" class="form-control" name="price_date" value="{{ today.strftime('%Y-%m-%d') }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">数据来源</label>
+                            <select class="form-select" name="source">
+                                <option value="手动录入">手动录入</option>
+                                <option value="上海黄金交易所">上海黄金交易所</option>
+                                <option value="API同步">API同步</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">足金999 (元/克) <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text">¥</span>
+                                <input type="number" step="0.01" class="form-control" name="gold_999" placeholder="输入足金999价格" min="0" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">足金9999 (元/克)</label>
+                            <div class="input-group">
+                                <span class="input-group-text">¥</span>
+                                <input type="number" step="0.01" class="form-control" name="gold_9999" placeholder="输入足金9999价格" min="0">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Au750 (18K金) (元/克)</label>
+                            <div class="input-group">
+                                <span class="input-group-text">¥</span>
+                                <input type="number" step="0.01" class="form-control" name="gold_au750" placeholder="输入Au750价格" min="0">
+                            </div>
+                            <div class="form-text">Au750价格约为足金999的75%</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">铂金 (元/克)</label>
+                            <div class="input-group">
+                                <span class="input-group-text">¥</span>
+                                <input type="number" step="0.01" class="form-control" name="platinum" placeholder="输入铂金价格" min="0">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('gold_prices.list') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left me-1"></i>返回
+                        </a>
+                        <button type="submit" class="btn btn-gold">
+                            <i class="bi bi-save me-1"></i>保存金价
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

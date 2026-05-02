@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+
+{% block title %}金价报表 - 珠宝库存管理系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('reports.index') }}">报表统计</a></li>
+                <li class="breadcrumb-item active" aria-current="page">金价报表</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row mb-3">
+    <div class="col-md-6">
+        <h4><i class="bi bi-currency-exchange me-2" style="color: var(--primary-gold);"></i>金价报表</h4>
+    </div>
+</div>
+
+{% if latest %}
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <i class="bi bi-gem icon"></i>
+            <div class="value">¥{{ "%.2f"|format(latest.gold_999) }}</div>
+            <div class="label">足金999 (元/克)</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card green">
+            <i class="bi bi-star icon"></i>
+            <div class="value">¥{{ "%.2f"|format(latest.gold_9999) }}</div>
+            <div class="label">足金9999 (元/克)</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card purple">
+            <i class="bi bi-heart icon"></i>
+            <div class="value">¥{{ "%.2f"|format(latest.gold_au750) }}</div>
+            <div class="label">Au750 (18K金)</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card blue">
+            <i class="bi bi-diamond icon"></i>
+            <div class="value">¥{{ "%.2f"|format(latest.platinum) }}</div>
+            <div class="label">铂金 (元/克)</div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="GET" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label">开始日期</label>
+                <input type="date" class="form-control" name="start_date" value="{{ start_date.strftime('%Y-%m-%d') }}">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">结束日期</label>
+                <input type="date" class="form-control" name="end_date" value="{{ end_date.strftime('%Y-%m-%d') }}">
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-outline-primary w-100">
+                    <i class="bi bi-search me-1"></i>查询
+                </button>
+            </div>
+            <div class="col-md-2">
+                <a href="{{ url_for('reports.gold_price') }}" class="btn btn-outline-secondary w-100">
+                    重置
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-bar-chart-line me-2"></i>金价历史记录
+    </div>
+    <div class="card-body">
+        {% if prices %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>日期</th>
+                        <th>足金999</th>
+                        <th>涨跌</th>
+                        <th>足金9999</th>
+                        <th>Au750</th>
+                        <th>铂金</th>
+                        <th>数据来源</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% set ns = namespace(prev_price=None) %}
+                    {% for price in prices %}
+                    <tr>
+                        <td class="fw-bold">{{ price.price_date.strftime('%Y-%m-%d') }}</td>
+                        <td><strong class="text-primary">¥{{ "%.2f"|format(price.gold_999) }}</strong></td>
+                        <td>
+                            {% if ns.prev_price is not none %}
+                                {% set change = price.gold_999 - ns.prev_price %}
+                                {% if change > 0 %}
+                                <span class="text-danger"><i class="bi bi-arrow-up"></i> +{{ "%.2f"|format(change) }}</span>
+                                {% elif change < 0 %}
+                                <span class="text-success"><i class="bi bi-arrow-down"></i> {{ "%.2f"|format(change) }}</span>
+                                {% else %}
+                                <span class="text-muted">持平</span>
+                                {% endif %}
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>¥{{ "%.2f"|format(price.gold_9999) }}</td>
+                        <td>¥{{ "%.2f"|format(price.gold_au750) }}</td>
+                        <td>¥{{ "%.2f"|format(price.platinum) }}</td>
+                        <td><span class="badge bg-info">{{ price.source }}</span></td>
+                    </tr>
+                    {% set ns.prev_price = price.gold_999 %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-inbox" style="font-size: 3rem;"></i>
+            <p class="mt-2">该时间段内暂无金价数据</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

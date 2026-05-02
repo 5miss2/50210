@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+
+{% block title %}以旧换新 - 珠宝库存管理系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item active" aria-current="page">以旧换新</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row mb-3">
+    <div class="col-md-6">
+        <h4><i class="bi bi-arrow-left-right me-2" style="color: var(--primary-gold);"></i>以旧换新</h4>
+    </div>
+    <div class="col-md-6 text-md-end">
+        <a href="{{ url_for('exchanges.create') }}" class="btn btn-gold">
+            <i class="bi bi-plus-circle me-1"></i>新增置换
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-list-ul me-2"></i>置换记录
+        <span class="badge bg-secondary ms-2">共 {{ exchanges|length }} 条</span>
+    </div>
+    <div class="card-body">
+        {% if exchanges %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>置换单号</th>
+                        <th>客户</th>
+                        <th>旧金重(g)</th>
+                        <th>旧金价值</th>
+                        <th>新品价值</th>
+                        <th>补差金额</th>
+                        <th>工费</th>
+                        <th>置换时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for exchange in exchanges %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('exchanges.detail', exchange_id=exchange.id) }}" class="text-decoration-none fw-bold">
+                                {{ exchange.exchange_no }}
+                            </a>
+                        </td>
+                        <td>{{ exchange.customer_name or '散客' }}</td>
+                        <td>{{ "%.3f"|format(exchange.old_gold_weight) }}</td>
+                        <td>¥{{ "%.2f"|format(exchange.old_gold_value) }}</td>
+                        <td>¥{{ "%.2f"|format(exchange.new_items_value) }}</td>
+                        <td class="{% if exchange.difference_amount > 0 %}text-primary{% elif exchange.difference_amount < 0 %}text-success{% else %}text-muted{% endif %}">
+                            <strong>
+                            {% if exchange.difference_amount > 0 %}
+                                +¥{{ "%.2f"|format(exchange.difference_amount) }}
+                            {% elif exchange.difference_amount < 0 %}
+                                -¥{{ "%.2f"|format(-exchange.difference_amount) }}
+                            {% else %}
+                                ¥0.00
+                            {% endif %}
+                            </strong>
+                        </td>
+                        <td>¥{{ "%.2f"|format(exchange.exchange_fee) }}</td>
+                        <td class="text-muted small">{{ exchange.exchange_date.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>
+                            <a href="{{ url_for('exchanges.detail', exchange_id=exchange.id) }}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-inbox" style="font-size: 3rem;"></i>
+            <p class="mt-2">暂无置换记录</p>
+            <a href="{{ url_for('exchanges.create') }}" class="btn btn-gold btn-sm mt-2">
+                <i class="bi bi-plus-circle me-1"></i>新增置换
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

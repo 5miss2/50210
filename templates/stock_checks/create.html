@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+
+{% block title %}新建盘点 - 珠宝库存管理系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('stock_checks.list') }}">库存盘点</a></li>
+                <li class="breadcrumb-item active" aria-current="page">新建盘点</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row mb-3">
+    <div class="col-md-6">
+        <h4><i class="bi bi-plus-circle me-2" style="color: var(--primary-gold);"></i>新建盘点</h4>
+    </div>
+    <div class="col-md-6 text-md-end">
+        <span class="badge bg-info">盘点单号: {{ next_check_no }}</span>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle me-2"></i>盘点设置
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('stock_checks.create') }}">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">盘点类型</label>
+                            <select class="form-select" name="check_type" id="checkType">
+                                <option value="full">全盘盘点</option>
+                                <option value="category">分类盘点</option>
+                                <option value="partial">抽盘盘点</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6" id="categorySelectRow" style="display: none;">
+                            <label class="form-label">选择分类</label>
+                            <select class="form-select" name="category_id">
+                                <option value="">全部分类</option>
+                                {% for cat in categories %}
+                                <option value="{{ cat.id }}">{{ cat.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle me-2"></i>
+                        <strong>说明:</strong>
+                        <ul class="mb-0 mt-2">
+                            <li><strong>全盘盘点:</strong> 对所有在库饰品进行盘点</li>
+                            <li><strong>分类盘点:</strong> 只对指定分类的饰品进行盘点</li>
+                            <li><strong>抽盘盘点:</strong> 随机抽取部分饰品进行盘点</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('stock_checks.list') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left me-1"></i>返回
+                        </a>
+                        <button type="submit" class="btn btn-gold">
+                            <i class="bi bi-save me-1"></i>创建盘点单
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('checkType').addEventListener('change', function() {
+    const categoryRow = document.getElementById('categorySelectRow');
+    if (this.value === 'category') {
+        categoryRow.style.display = 'block';
+    } else {
+        categoryRow.style.display = 'none';
+    }
+});
+</script>
+{% endblock %}

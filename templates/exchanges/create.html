@@ -1,0 +1,500 @@
+{% extends 'base.html' %}
+
+{% block title %}以旧换新登记 - 珠宝库存管理系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('exchanges.list') }}">以旧换新</a></li>
+                <li class="breadcrumb-item active" aria-current="page">新增置换</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row mb-3">
+    <div class="col-md-6">
+        <h4><i class="bi bi-arrow-left-right me-2" style="color: var(--primary-gold);"></i>以旧换新登记</h4>
+    </div>
+    <div class="col-md-6 text-md-end">
+        <span class="badge bg-info">置换单号: {{ next_exchange_no }}</span>
+        {% if latest_gold_price %}
+        <span class="badge bg-success ms-2">今日金价: ¥{{ "%.2f"|format(latest_gold_price.gold_999) }}/g</span>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-person me-2"></i>客户信息
+    </div>
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('exchanges.create') }}" id="exchangeForm">
+            <div class="row mb-3">
+                <div class="col-md-4">
+                    <label class="form-label">客户姓名</label>
+                    <input type="text" class="form-control" name="customer_name" placeholder="请输入客户姓名" id="customerName">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">联系电话</label>
+                    <input type="text" class="form-control" name="customer_phone" placeholder="请输入手机号码" id="customerPhone">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">置换工费 (元)</label>
+                    <input type="number" step="0.01" class="form-control" name="exchange_fee" value="0" min="0" id="exchangeFee">
+                </div>
+            </div>
+    </div>
+</div>
+
+<div class="card mt-3">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-box-arrow-left me-2"></i>旧金信息</span>
+        <button type="button" class="btn btn-sm btn-outline-warning" id="addOldItemBtn">
+            <i class="bi bi-plus-circle me-1"></i>添加旧金
+        </button>
+    </div>
+    <div class="card-body">
+        <div class="row mb-3">
+            <div class="col-md-4">
+                <label class="form-label">旧金总重量 (克) <span class="text-danger">*</span></label>
+                <input type="number" step="0.001" class="form-control" name="old_gold_weight" id="oldGoldWeight" value="0" min="0" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">旧金纯度</label>
+                <select class="form-select" name="old_gold_purity" id="oldGoldPurity">
+                    <option value="999">足金999</option>
+                    <option value="9999">足金9999</option>
+                    <option value="Au750">Au750(18K)</option>
+                    <option value="其他">其他</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">旧金预估价值</label>
+                <div class="input-group">
+                    <span class="input-group-text">¥</span>
+                    <input type="number" step="0.01" class="form-control" name="old_gold_value" id="oldGoldValue" value="0" readonly>
+                </div>
+            </div>
+        </div>
+        
+        <div class="table-responsive">
+            <table class="table" id="oldItemsTable">
+                <thead>
+                    <tr>
+                        <th>旧金描述</th>
+                        <th>重量(g)</th>
+                        <th>纯度</th>
+                        <th>预估价值</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="oldItemsTableBody">
+                </tbody>
+            </table>
+        </div>
+        
+        <input type="hidden" name="new_items_value" id="newItemsValue" value="0">
+        <input type="hidden" name="difference_amount" id="differenceAmount" value="0">
+    </div>
+</div>
+
+<div class="card mt-3">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-box-arrow-right me-2"></i>新品信息</span>
+        <button type="button" class="btn btn-sm btn-outline-primary" id="addNewItemBtn">
+            <i class="bi bi-plus-circle me-1"></i>添加新品
+        </button>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table" id="newItemsTable">
+                <thead>
+                    <tr>
+                        <th>饰品编码</th>
+                        <th>饰品名称</th>
+                        <th>金重(g)</th>
+                        <th>石重(g)</th>
+                        <th>售价</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="newItemsTableBody">
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="4" class="text-end fw-bold">新品总价:</td>
+                        <td class="fw-bold text-primary" id="newItemsTotal">¥0.00</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="card mt-3">
+    <div class="card-header">
+        <i class="bi bi-calculator me-2"></i>金额计算
+    </div>
+    <div class="card-body">
+        <div class="row p-3 bg-light rounded">
+            <div class="col-md-3 text-center">
+                <div class="text-muted">旧金价值</div>
+                <h4 id="displayOldValue" class="text-secondary">¥0.00</h4>
+            </div>
+            <div class="col-md-3 text-center">
+                <div class="text-muted">新品价值</div>
+                <h4 id="displayNewValue" class="text-secondary">¥0.00</h4>
+            </div>
+            <div class="col-md-3 text-center">
+                <div class="text-muted">置换工费</div>
+                <h4 id="displayFee" class="text-secondary">¥0.00</h4>
+            </div>
+            <div class="col-md-3 text-center">
+                <div class="text-muted">补差金额</div>
+                <h4 id="displayDifference" style="font-size: 1.5rem;"></h4>
+            </div>
+        </div>
+        
+        <div class="mt-3">
+            <label class="form-label">备注</label>
+            <textarea class="form-control" name="remarks" rows="2" placeholder="置换备注"></textarea>
+        </div>
+        
+        <div class="mt-4 d-flex justify-content-between">
+            <a href="{{ url_for('exchanges.list') }}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i>返回
+            </a>
+            <button type="submit" class="btn btn-gold" id="submitBtn">
+                <i class="bi bi-save me-1"></i>确认置换
+            </button>
+        </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="newItemSearchModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-search me-2"></i>选择新品</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <div class="input-group">
+                        <input type="text" class="form-control" id="searchNewItemInput" placeholder="输入饰品编码或名称搜索...">
+                        <button type="button" class="btn btn-primary" id="searchNewItemBtn">
+                            <i class="bi bi-search"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>编码</th>
+                                <th>名称</th>
+                                <th>分类</th>
+                                <th>金重(g)</th>
+                                <th>建议售价</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="searchNewItemResultsBody">
+                            <tr>
+                                <td colspan="6" class="text-center text-muted">请输入关键词搜索</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let goldPrice = {{ latest_gold_price.gold_999 if latest_gold_price else 0 }};
+let oldGoldItems = [];
+let newItems = [];
+let oldItemCounter = 0;
+let newItemCounter = 0;
+
+const newItemSearchModal = new bootstrap.Modal(document.getElementById('newItemSearchModal'));
+
+document.getElementById('addOldItemBtn').addEventListener('click', function() {
+    const newItem = {
+        index: oldItemCounter++,
+        description: '',
+        weight: 0,
+        purity: '999',
+        estimated_value: 0
+    };
+    oldGoldItems.push(newItem);
+    updateOldItemsTable();
+});
+
+function updateOldItemsTable() {
+    const tbody = document.getElementById('oldItemsTableBody');
+    
+    if (oldGoldItems.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">暂无旧金明细</td></tr>';
+        return;
+    }
+    
+    tbody.innerHTML = oldGoldItems.map(item => `
+        <tr data-index="${item.index}">
+            <td>
+                <input type="text" class="form-control form-control-sm old-item-desc" 
+                    placeholder="描述" value="${item.description}" data-index="${item.index}">
+                <input type="hidden" name="old_item_descriptions[]" value="${item.description}">
+            </td>
+            <td>
+                <input type="number" step="0.001" class="form-control form-control-sm old-item-weight" 
+                    style="width: 100px;" value="${item.weight}" min="0" data-index="${item.index}">
+                <input type="hidden" name="old_item_weights[]" value="${item.weight}">
+            </td>
+            <td>
+                <select class="form-select form-select-sm old-item-purity" data-index="${item.index}">
+                    <option value="999" ${item.purity === '999' ? 'selected' : ''}>足金999</option>
+                    <option value="9999" ${item.purity === '9999' ? 'selected' : ''}>足金9999</option>
+                    <option value="Au750" ${item.purity === 'Au750' ? 'selected' : ''}>Au750</option>
+                    <option value="其他" ${item.purity === '其他' ? 'selected' : ''}>其他</option>
+                </select>
+                <input type="hidden" name="old_item_purities[]" value="${item.purity}">
+            </td>
+            <td>
+                <span class="text-primary">¥${item.estimated_value.toFixed(2)}</span>
+                <input type="hidden" name="old_item_values[]" value="${item.estimated_value}">
+            </td>
+            <td>
+                <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeOldItem(${item.index})">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </td>
+        </tr>
+    `).join('');
+    
+    document.querySelectorAll('.old-item-desc').forEach(input => {
+        input.addEventListener('change', function() {
+            const index = parseInt(this.dataset.index);
+            const item = oldGoldItems.find(i => i.index === index);
+            if (item) {
+                item.description = this.value;
+                this.nextElementSibling.value = this.value;
+            }
+        });
+    });
+    
+    document.querySelectorAll('.old-item-weight').forEach(input => {
+        input.addEventListener('change', function() {
+            const index = parseInt(this.dataset.index);
+            const item = oldGoldItems.find(i => i.index === index);
+            if (item) {
+                item.weight = parseFloat(this.value) || 0;
+                item.estimated_value = calculateOldGoldValue(item.weight, item.purity);
+                this.nextElementSibling.value = item.weight;
+                updateOldItemsTable();
+                calculateTotals();
+            }
+        });
+    });
+    
+    document.querySelectorAll('.old-item-purity').forEach(select => {
+        select.addEventListener('change', function() {
+            const index = parseInt(this.dataset.index);
+            const item = oldGoldItems.find(i => i.index === index);
+            if (item) {
+                item.purity = this.value;
+                item.estimated_value = calculateOldGoldValue(item.weight, item.purity);
+                this.nextElementSibling.value = item.purity;
+                updateOldItemsTable();
+                calculateTotals();
+            }
+        });
+    });
+}
+
+function removeOldItem(index) {
+    oldGoldItems = oldGoldItems.filter(item => item.index !== index);
+    updateOldItemsTable();
+    calculateTotals();
+}
+
+function calculateOldGoldValue(weight, purity) {
+    let rate = 0.95;
+    if (purity === 'Au750') {
+        rate = 0.75 * 0.95;
+    } else if (purity === '其他') {
+        rate = 0.8;
+    }
+    return weight * goldPrice * rate;
+}
+
+document.getElementById('oldGoldWeight').addEventListener('change', calculateTotals);
+document.getElementById('oldGoldPurity').addEventListener('change', calculateTotals);
+document.getElementById('exchangeFee').addEventListener('change', calculateTotals);
+
+document.getElementById('addNewItemBtn').addEventListener('click', function() {
+    document.getElementById('searchNewItemInput').value = '';
+    document.getElementById('searchNewItemResultsBody').innerHTML = '<tr><td colspan="6" class="text-center text-muted">请输入关键词搜索</td></tr>';
+    newItemSearchModal.show();
+});
+
+document.getElementById('searchNewItemBtn').addEventListener('click', searchNewItems);
+document.getElementById('searchNewItemInput').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') searchNewItems();
+});
+
+function searchNewItems() {
+    const query = document.getElementById('searchNewItemInput').value.trim();
+    if (!query) return;
+    
+    fetch(`/items/search?q=${encodeURIComponent(query)}`)
+        .then(response => response.json())
+        .then(data => {
+            const tbody = document.getElementById('searchNewItemResultsBody');
+            if (data.items.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">未找到相关饰品</td></tr>';
+            } else {
+                tbody.innerHTML = data.items.map(item => `
+                    <tr>
+                        <td class="fw-bold">${item.item_code}</td>
+                        <td>${item.name}</td>
+                        <td>${item.category_name || '-'}</td>
+                        <td>${item.weight ? item.weight.toFixed(3) : '-'}</td>
+                        <td class="text-primary"><strong>¥${item.suggested_price.toFixed(2)}</strong></td>
+                        <td>
+                            <button type="button" class="btn btn-sm btn-outline-primary" 
+                                onclick="selectNewItem(${JSON.stringify(item).replace(/"/g, '&quot;')})">
+                                选择
+                            </button>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+        });
+}
+
+function selectNewItem(item) {
+    const isDuplicate = newItems.some(i => i.id === item.id);
+    if (isDuplicate) {
+        alert('该饰品已添加到置换单中');
+        return;
+    }
+    
+    const newItem = {
+        ...item,
+        index: newItemCounter++,
+        actual_price: item.suggested_price
+    };
+    
+    newItems.push(newItem);
+    updateNewItemsTable();
+    newItemSearchModal.hide();
+}
+
+function updateNewItemsTable() {
+    const tbody = document.getElementById('newItemsTableBody');
+    
+    if (newItems.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">暂无新品，请点击"添加新品"按钮</td></tr>';
+        document.getElementById('newItemsTotal').textContent = '¥0.00';
+        document.getElementById('newItemsValue').value = 0;
+        calculateTotals();
+        return;
+    }
+    
+    tbody.innerHTML = newItems.map(item => `
+        <tr data-index="${item.index}">
+            <td>
+                <input type="hidden" name="new_item_ids[]" value="${item.id}">
+                <input type="hidden" name="new_item_codes[]" value="${item.item_code}">
+                <input type="hidden" name="new_item_names[]" value="${item.name}">
+                <input type="hidden" name="new_weights[]" value="${item.weight || 0}">
+                <input type="hidden" name="new_gem_weights[]" value="${item.gemstone_weight || 0}">
+                <input type="hidden" name="new_unit_prices[]" value="${item.suggested_price}">
+                <span class="fw-bold">${item.item_code}</span>
+            </td>
+            <td>${item.name}</td>
+            <td>${item.weight ? item.weight.toFixed(3) : '-'}</td>
+            <td>${item.gemstone_weight ? item.gemstone_weight.toFixed(3) : '-'}</td>
+            <td class="text-primary"><strong>¥${item.actual_price.toFixed(2)}</strong></td>
+            <td>
+                <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeNewItem(${item.index})">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </td>
+        </tr>
+    `).join('');
+    
+    const total = newItems.reduce((sum, item) => sum + item.actual_price, 0);
+    document.getElementById('newItemsTotal').textContent = `¥${total.toFixed(2)}`;
+    document.getElementById('newItemsValue').value = total;
+    
+    calculateTotals();
+}
+
+function removeNewItem(index) {
+    newItems = newItems.filter(item => item.index !== index);
+    updateNewItemsTable();
+}
+
+function calculateTotals() {
+    const oldWeight = parseFloat(document.getElementById('oldGoldWeight').value) || 0;
+    const oldPurity = document.getElementById('oldGoldPurity').value;
+    const fee = parseFloat(document.getElementById('exchangeFee').value) || 0;
+    
+    const oldValue = calculateOldGoldValue(oldWeight, oldPurity);
+    const newValue = newItems.reduce((sum, item) => sum + item.actual_price, 0);
+    
+    let difference = newValue + fee - oldValue;
+    
+    document.getElementById('oldGoldValue').value = oldValue;
+    document.getElementById('differenceAmount').value = difference;
+    document.getElementById('newItemsValue').value = newValue;
+    
+    document.getElementById('displayOldValue').textContent = `¥${oldValue.toFixed(2)}`;
+    document.getElementById('displayNewValue').textContent = `¥${newValue.toFixed(2)}`;
+    document.getElementById('displayFee').textContent = `¥${fee.toFixed(2)}`;
+    
+    const diffEl = document.getElementById('displayDifference');
+    if (difference > 0) {
+        diffEl.className = 'text-primary';
+        diffEl.innerHTML = `<strong>补 +¥${difference.toFixed(2)}</strong>`;
+    } else if (difference < 0) {
+        diffEl.className = 'text-success';
+        diffEl.innerHTML = `<strong>退 -¥${(-difference).toFixed(2)}</strong>`;
+    } else {
+        diffEl.className = 'text-muted';
+        diffEl.innerHTML = '<strong>¥0.00</strong>';
+    }
+}
+
+document.getElementById('exchangeForm').addEventListener('submit', function(e) {
+    const oldWeight = parseFloat(document.getElementById('oldGoldWeight').value) || 0;
+    
+    if (oldWeight <= 0 && oldGoldItems.length === 0) {
+        alert('请输入旧金重量');
+        e.preventDefault();
+        return;
+    }
+    
+    if (newItems.length === 0) {
+        alert('请至少添加一件新品');
+        e.preventDefault();
+        return;
+    }
+    
+    const submitBtn = document.getElementById('submitBtn');
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>处理中...';
+});
+</script>
+{% endblock %}

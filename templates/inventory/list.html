@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+
+{% block title %}库存管理 - 珠宝库存管理系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item active" aria-current="page">库存管理</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row mb-3">
+    <div class="col-md-6">
+        <h4><i class="bi bi-clipboard-check me-2" style="color: var(--primary-gold);"></i>库存管理</h4>
+    </div>
+    <div class="col-md-6 text-md-end">
+        <a href="{{ url_for('inventory.low_stock') }}" class="btn btn-outline-warning me-2">
+            <i class="bi bi-exclamation-triangle me-1"></i>库存预警
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-list-ul me-2"></i>库存列表
+        <span class="badge bg-secondary ms-2">共 {{ inventory_list|length }} 条</span>
+    </div>
+    <div class="card-body">
+        {% if inventory_list %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>饰品编码</th>
+                        <th>饰品名称</th>
+                        <th>可用库存</th>
+                        <th>总库存</th>
+                        <th>库存下限</th>
+                        <th>库存上限</th>
+                        <th>存放位置</th>
+                        <th>最后盘点</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for inv in inventory_list %}
+                    <tr class="{% if inv.is_low_stock %}table-warning{% endif %}">
+                        <td>
+                            <a href="{{ url_for('items.detail', item_id=inv.item_id) }}" class="text-decoration-none fw-bold">
+                                {{ inv.item.item_code if inv.item else '-' }}
+                            </a>
+                        </td>
+                        <td>{{ inv.item.name if inv.item else '-' }}</td>
+                        <td class="{% if inv.is_low_stock %}text-danger{% endif %}">
+                            <strong>{{ inv.available_quantity }}</strong>
+                        </td>
+                        <td>{{ inv.quantity }}</td>
+                        <td>{{ inv.min_stock }}</td>
+                        <td>{{ inv.max_stock }}</td>
+                        <td>{{ inv.location or '-' }}</td>
+                        <td class="text-muted small">
+                            {{ inv.last_check_date.strftime('%Y-%m-%d %H:%M') if inv.last_check_date else '-' }}
+                        </td>
+                        <td>
+                            {% if inv.is_low_stock %}
+                            <span class="badge bg-danger">库存不足</span>
+                            {% elif inv.available_quantity > inv.max_stock %}
+                            <span class="badge bg-info">库存充足</span>
+                            {% else %}
+                            <span class="badge badge-available">正常</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <a href="{{ url_for('items.detail', item_id=inv.item_id) }}" class="btn btn-outline-primary" title="查看">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="{{ url_for('inventory.adjust', item_id=inv.id) }}" class="btn btn-outline-secondary" title="调整">
+                                    <i class="bi bi-sliders"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-inbox" style="font-size: 3rem;"></i>
+            <p class="mt-2">暂无库存数据</p>
+            <a href="{{ url_for('items.create') }}" class="btn btn-gold btn-sm mt-2">
+                <i class="bi bi-plus-circle me-1"></i>饰品入库
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

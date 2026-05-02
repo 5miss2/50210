@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+
+{% block title %}销售报表 - 珠宝库存管理系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('reports.index') }}">报表统计</a></li>
+                <li class="breadcrumb-item active" aria-current="page">销售报表</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row mb-3">
+    <div class="col-md-6">
+        <h4><i class="bi bi-receipt me-2" style="color: var(--primary-gold);"></i>销售报表</h4>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="GET" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label">开始日期</label>
+                <input type="date" class="form-control" name="start_date" value="{{ start_date.strftime('%Y-%m-%d') }}">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">结束日期</label>
+                <input type="date" class="form-control" name="end_date" value="{{ end_date.strftime('%Y-%m-%d') }}">
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-outline-primary w-100">
+                    <i class="bi bi-search me-1"></i>查询
+                </button>
+            </div>
+            <div class="col-md-2">
+                <a href="{{ url_for('reports.sales') }}" class="btn btn-outline-secondary w-100">
+                    重置
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="value">{{ total_sales }}</div>
+            <div class="label">销售笔数</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card green">
+            <div class="value">¥{{ "%.2f"|format(total_revenue) }}</div>
+            <div class="label">销售总额</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card red">
+            <div class="value">-¥{{ "%.2f"|format(total_discount) }}</div>
+            <div class="label">优惠总额</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card purple">
+            <div class="value">¥{{ "%.2f"|format(avg_amount) }}</div>
+            <div class="label">客单价</div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-bar-chart-line me-2"></i>每日销售统计
+    </div>
+    <div class="card-body">
+        {% if daily_stats %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>日期</th>
+                        <th>销售笔数</th>
+                        <th>销售金额</th>
+                        <th>日均客单价</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for stat in daily_stats %}
+                    <tr>
+                        <td class="fw-bold">{{ stat.sale_date }}</td>
+                        <td>{{ stat.count }}</td>
+                        <td class="text-primary"><strong>¥{{ "%.2f"|format(stat.revenue) }}</strong></td>
+                        <td>¥{{ "%.2f"|format(stat.revenue / stat.count if stat.count > 0 else 0) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-inbox" style="font-size: 3rem;"></i>
+            <p class="mt-2">该时间段内暂无销售数据</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
