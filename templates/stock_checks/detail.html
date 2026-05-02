@@ -1,0 +1,221 @@
+{% extends 'base.html' %}
+
+{% block title %}盘点详情 - 珠宝库存管理系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('stock_checks.list') }}">库存盘点</a></li>
+                <li class="breadcrumb-item active" aria-current="page">盘点详情</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row mb-3">
+    <div class="col-md-6">
+        <h4>
+            <i class="bi bi-clipboard-check me-2" style="color: var(--primary-gold);"></i>
+            盘点详情
+            {% if check.status == 'in_progress' %}
+            <span class="badge badge-pending ms-2">进行中</span>
+            {% elif check.status == 'completed' %}
+            <span class="badge badge-completed ms-2">已完成</span>
+            {% endif %}
+        </h4>
+    </div>
+    <div class="col-md-6 text-md-end">
+        <span class="badge bg-info">{{ check.check_no }}</span>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="value">{{ check.total_items_count }}</div>
+            <div class="label">总数量</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card blue">
+            <div class="value">{{ check.checked_items_count }}/{{ check.total_items_count }}</div>
+            <div class="label">已盘点</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card green">
+            <div class="value">{{ check.normal_count }}</div>
+            <div class="label">正常</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card red">
+            <div class="value">盘亏: {{ check.shortage_count }}</div>
+            <div class="label">盘盈: {{ check.surplus_count }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-list-ul me-2"></i>盘点明细</span>
+                {% if check.status == 'in_progress' %}
+                <div class="btn-group btn-group-sm">
+                    <form action="{{ url_for('stock_checks.complete', check_id=check.id) }}" method="POST" onsubmit="return confirm('确定要完成此次盘点吗？完成后将无法修改。');">
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-check-circle me-1"></i>完成盘点
+                        </button>
+                    </form>
+                </div>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                {% if check_items %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>饰品编码</th>
+                                <th>名称</th>
+                                <th>账面数量</th>
+                                <th>实际数量</th>
+                                <th>差异</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in check_items %}
+                            <tr class="{% if item.status == 'shortage' %}table-danger{% elif item.status == 'surplus' %}table-info{% elif item.status == 'normal' %}table-success{% endif %}">
+                                <td class="fw-bold">{{ item.item_code }}</td>
+                                <td>{{ item.item_name }}</td>
+                                <td>{{ item.expected_quantity }}</td>
+                                <td>
+                                    {% if check.status == 'in_progress' %}
+                                    <form action="{{ url_for('stock_checks.check_item', check_id=check.id, item_id=item.id) }}" method="POST" class="d-flex gap-2">
+                                        <input type="number" class="form-control form-control-sm" name="actual_quantity" 
+                                            value="{{ item.actual_quantity }}" min="0" style="width: 80px;">
+                                        <button type="submit" class="btn btn-sm btn-primary">
+                                            <i class="bi bi-check"></i>
+                                        </button>
+                                    </form>
+                                    {% else %}
+                                    {{ item.actual_quantity }}
+                                    {% endif %}
+                                </td>
+                                <td class="{% if item.difference > 0 %}text-info{% elif item.difference < 0 %}text-danger{% endif %}">
+                                    {% if item.difference > 0 %}
+                                    +{{ item.difference }}
+                                    {% elif item.difference < 0 %}
+                                    {{ item.difference }}
+                                    {% else %}
+                                    0
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if item.status == 'pending' %}
+                                    <span class="badge badge-pending">待盘点</span>
+                                    {% elif item.status == 'normal' %}
+                                    <span class="badge badge-normal">正常</span>
+                                    {% elif item.status == 'shortage' %}
+                                    <span class="badge badge-shortage">盘亏</span>
+                                    {% elif item.status == 'surplus' %}
+                                    <span class="badge badge-surplus">盘盈</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('items.detail', item_id=item.item_id) }}" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-3 text-muted">
+                    暂无盘点明细
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card mb-3">
+            <div class="card-header">
+                <i class="bi bi-info-circle me-2"></i>盘点信息
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="text-muted small">盘点单号</label>
+                    <p class="fw-bold">{{ check.check_no }}</p>
+                </div>
+                <div class="mb-3">
+                    <label class="text-muted small">盘点类型</label>
+                    <p>
+                        {% if check.check_type == 'full' %}
+                        <span class="badge bg-primary">全盘</span>
+                        {% elif check.check_type == 'partial' %}
+                        <span class="badge bg-info">抽盘</span>
+                        {% elif check.check_type == 'category' %}
+                        <span class="badge bg-warning">分类盘点</span>
+                        {% else %}
+                        <span class="badge bg-secondary">{{ check.check_type }}</span>
+                        {% endif %}
+                    </p>
+                </div>
+                <div class="mb-3">
+                    <label class="text-muted small">创建时间</label>
+                    <p>{{ check.check_date.strftime('%Y-%m-%d %H:%M:%S') if check.check_date else '-' }}</p>
+                </div>
+                <div class="mb-3">
+                    <label class="text-muted small">创建人</label>
+                    <p>{{ check.created_by or '-' }}</p>
+                </div>
+                {% if check.completed_at %}
+                <div class="mb-3">
+                    <label class="text-muted small">完成时间</label>
+                    <p>{{ check.completed_at.strftime('%Y-%m-%d %H:%M:%S') if check.completed_at else '-' }}</p>
+                </div>
+                {% endif %}
+                {% if check.remarks %}
+                <div class="mb-3">
+                    <label class="text-muted small">备注</label>
+                    <p>{{ check.remarks }}</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-lightning me-2"></i>操作
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('stock_checks.list') }}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-1"></i>返回列表
+                    </a>
+                    {% if check.status == 'in_progress' %}
+                    <form action="{{ url_for('stock_checks.complete', check_id=check.id) }}" method="POST" onsubmit="return confirm('确定要完成此次盘点吗？完成后将无法修改。');">
+                        <button type="submit" class="btn btn-success w-100">
+                            <i class="bi bi-check-circle me-1"></i>完成盘点
+                        </button>
+                    </form>
+                    {% endif %}
+                    <a href="{{ url_for('stock_checks.create') }}" class="btn btn-outline-primary">
+                        <i class="bi bi-plus-circle me-1"></i>新建盘点
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

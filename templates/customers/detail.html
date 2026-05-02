@@ -1,0 +1,239 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ customer.name }} - 客户详情{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('customers.list') }}">客户管理</a></li>
+                <li class="breadcrumb-item active" aria-current="page">客户详情</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row mb-3">
+    <div class="col-md-6">
+        <h4>
+            <i class="bi bi-person-circle me-2" style="color: var(--primary-gold);"></i>
+            {{ customer.name }}
+            {% if customer.member_level == '钻石' %}
+            <span class="badge bg-danger ms-2">钻石会员</span>
+            {% elif customer.member_level == '金卡' %}
+            <span class="badge ms-2" style="background-color: var(--primary-gold); color: white;">金卡会员</span>
+            {% elif customer.member_level == '银卡' %}
+            <span class="badge bg-secondary ms-2">银卡会员</span>
+            {% else %}
+            <span class="badge bg-light text-dark ms-2">普通会员</span>
+            {% endif %}
+        </h4>
+    </div>
+    <div class="col-md-6 text-md-end">
+        <a href="{{ url_for('customers.edit', customer_id=customer.id) }}" class="btn btn-outline-secondary me-2">
+            <i class="bi bi-pencil me-1"></i>编辑
+        </a>
+        <a href="{{ url_for('sales.create') }}?customer_phone={{ customer.phone }}" class="btn btn-outline-success">
+            <i class="bi bi-receipt me-1"></i>新增销售
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card mb-3">
+            <div class="card-header">
+                <i class="bi bi-info-circle me-2"></i>基本信息
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label class="text-muted small">客户姓名</label>
+                        <p class="fw-bold">{{ customer.name }}</p>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="text-muted small">联系电话</label>
+                        <p>{{ customer.phone or '-' }}</p>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="text-muted small">会员卡号</label>
+                        <p>{{ customer.member_card or '-' }}</p>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label class="text-muted small">性别</label>
+                        <p>{{ customer.gender or '-' }}</p>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="text-muted small">生日</label>
+                        <p>{{ customer.birthday.strftime('%Y-%m-%d') if customer.birthday else '-' }}</p>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="text-muted small">邮箱</label>
+                        <p>{{ customer.email or '-' }}</p>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-6 mb-3">
+                        <label class="text-muted small">地址</label>
+                        <p>{{ customer.address or '-' }}</p>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <label class="text-muted small">备注</label>
+                        <p>{{ customer.remarks or '-' }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mb-3">
+            <div class="card-header">
+                <i class="bi bi-receipt me-2"></i>销售记录
+                <span class="badge bg-secondary ms-2">最近10笔</span>
+            </div>
+            <div class="card-body">
+                {% if sales %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>销售单号</th>
+                                <th>金额</th>
+                                <th>状态</th>
+                                <th>时间</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for sale in sales %}
+                            <tr>
+                                <td class="fw-bold">{{ sale.sale_no }}</td>
+                                <td><strong class="text-primary">¥{{ "%.2f"|format(sale.actual_amount) }}</strong></td>
+                                <td>
+                                    {% if sale.status == 'completed' %}
+                                    <span class="badge badge-completed">已完成</span>
+                                    {% elif sale.status == 'refunded' %}
+                                    <span class="badge bg-secondary">已退款</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-muted small">{{ sale.sale_date.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td>
+                                    <a href="{{ url_for('sales.detail', sale_id=sale.id) }}" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-3 text-muted">
+                    暂无销售记录
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-arrow-left-right me-2"></i>置换记录
+                <span class="badge bg-secondary ms-2">最近10笔</span>
+            </div>
+            <div class="card-body">
+                {% if exchanges %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>置换单号</th>
+                                <th>旧金重</th>
+                                <th>补差</th>
+                                <th>时间</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for exchange in exchanges %}
+                            <tr>
+                                <td class="fw-bold">{{ exchange.exchange_no }}</td>
+                                <td>{{ "%.3f"|format(exchange.old_gold_weight) }}g</td>
+                                <td class="{% if exchange.difference_amount > 0 %}text-primary{% elif exchange.difference_amount < 0 %}text-success{% endif %}">
+                                    {% if exchange.difference_amount > 0 %}
+                                    +¥{{ "%.2f"|format(exchange.difference_amount) }}
+                                    {% elif exchange.difference_amount < 0 %}
+                                    -¥{{ "%.2f"|format(-exchange.difference_amount) }}
+                                    {% else %}
+                                    ¥0.00
+                                    {% endif %}
+                                </td>
+                                <td class="text-muted small">{{ exchange.exchange_date.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td>
+                                    <a href="{{ url_for('exchanges.detail', exchange_id=exchange.id) }}" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-3 text-muted">
+                    暂无置换记录
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card mb-3">
+            <div class="card-header">
+                <i class="bi bi-graph-up me-2"></i>消费统计
+            </div>
+            <div class="card-body">
+                <div class="text-center p-3 bg-light rounded mb-3">
+                    <div class="text-muted">累计消费</div>
+                    <h3 class="text-primary mt-2">¥{{ "%.2f"|format(customer.total_consumption) }}</h3>
+                </div>
+                <div class="row text-center">
+                    <div class="col-6">
+                        <div class="text-muted small">销售笔数</div>
+                        <h5 class="mt-1">{{ sales|length }}</h5>
+                    </div>
+                    <div class="col-6">
+                        <div class="text-muted small">置换笔数</div>
+                        <h5 class="mt-1">{{ exchanges|length }}</h5>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-lightning me-2"></i>快捷操作
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('customers.edit', customer_id=customer.id) }}" class="btn btn-outline-primary">
+                        <i class="bi bi-pencil me-2"></i>编辑信息
+                    </a>
+                    <a href="{{ url_for('sales.create') }}?customer_phone={{ customer.phone }}" class="btn btn-outline-success">
+                        <i class="bi bi-receipt me-2"></i>新增销售
+                    </a>
+                    <a href="{{ url_for('exchanges.create') }}?customer_phone={{ customer.phone }}" class="btn btn-outline-warning">
+                        <i class="bi bi-arrow-left-right me-2"></i>新增置换
+                    </a>
+                    <a href="{{ url_for('customers.list') }}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-2"></i>返回列表
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

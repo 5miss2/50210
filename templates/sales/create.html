@@ -1,0 +1,552 @@
+{% extends 'base.html' %}
+
+{% block title %}销售登记 - 珠宝库存管理系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('sales.list') }}">销售管理</a></li>
+                <li class="breadcrumb-item active" aria-current="page">销售登记</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    {% for category, message in messages %}
+      <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+    {% endfor %}
+  {% endif %}
+{% endwith %}
+
+<div class="row mb-3">
+    <div class="col-md-6">
+        <h4><i class="bi bi-receipt me-2" style="color: var(--primary-gold);"></i>销售登记</h4>
+    </div>
+    <div class="col-md-6 text-md-end">
+        <span class="badge bg-info">销售单号: {{ next_sale_no }}</span>
+        {% if latest_gold_price %}
+        <span class="badge bg-success ms-2">今日金价: ¥{{ "%.2f"|format(latest_gold_price.gold_999) }}/g</span>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-person me-2"></i>客户信息
+        <small class="text-muted ms-2">（选填，散客可留空）</small>
+    </div>
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('sales.create') }}" id="saleForm" novalidate>
+            <div class="row mb-3">
+                <div class="col-md-4">
+                    <label class="form-label">客户姓名</label>
+                    <input type="text" class="form-control" name="customer_name" placeholder="请输入客户姓名" id="customerName">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">联系电话</label>
+                    <div class="input-group">
+                        <input type="tel" class="form-control" name="customer_phone" placeholder="请输入手机号码" id="customerPhone" maxlength="11">
+                        <button type="button" class="btn btn-outline-secondary" id="searchCustomerBtn" title="搜索客户">
+                            <i class="bi bi-search"></i>
+                        </button>
+                    </div>
+                    <div class="invalid-feedback" id="phoneError"></div>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">支付方式 <span class="text-danger">*</span></label>
+                    <select class="form-select" name="payment_method" id="paymentMethod" required>
+                        <option value="">请选择支付方式</option>
+                        <option value="现金">现金</option>
+                        <option value="微信支付">微信支付</option>
+                        <option value="支付宝">支付宝</option>
+                        <option value="银行卡">银行卡</option>
+                        <option value="混合支付">混合支付</option>
+                    </select>
+                    <div class="invalid-feedback">请选择支付方式</div>
+                </div>
+            </div>
+    </div>
+</div>
+
+<div class="card mt-3">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-box-seam me-2"></i>销售商品 <span class="text-danger">*</span></span>
+        <button type="button" class="btn btn-sm btn-outline-primary" id="addItemBtn">
+            <i class="bi bi-plus-circle me-1"></i>添加商品
+        </button>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table" id="itemsTable">
+                <thead>
+                    <tr>
+                        <th width="15%">饰品编码</th>
+                        <th width="15%">饰品名称</th>
+                        <th width="8%">金重(g)</th>
+                        <th width="8%">石重(g)</th>
+                        <th width="10%">建议售价</th>
+                        <th width="10%">折扣(%)</th>
+                        <th width="12%">实际售价</th>
+                        <th width="10%">操作</th>
+                    </tr>
+                </thead>
+                <tbody id="itemsTableBody">
+                    <tr id="emptyRow">
+                        <td colspan="8" class="text-center text-muted py-4">
+                            <i class="bi bi-inbox" style="font-size: 2rem;"></i>
+                            <p class="mt-2 mb-0">暂无商品，请点击"添加商品"按钮</p>
+                        </td>
+                    </tr>
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="4" class="text-end fw-bold">合计:</td>
+                        <td class="fw-bold" id="totalSuggestedPrice">¥0.00</td>
+                        <td class="fw-bold text-danger" id="totalDiscount">-¥0.00</td>
+                        <td class="fw-bold text-primary" id="totalActualPrice">¥0.00</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        
+        <div class="row mt-3">
+            <div class="col-md-4">
+                <label class="form-label">整单折扣金额 (元)</label>
+                <input type="number" step="0.01" class="form-control" name="discount_amount" id="globalDiscount" value="0" min="0" placeholder="请输入整单折扣金额">
+                <div class="form-text text-muted">整单折扣将从商品总价中减免</div>
+            </div>
+            <div class="col-md-8">
+                <label class="form-label">备注</label>
+                <textarea class="form-control" name="remarks" rows="1" placeholder="销售备注信息（选填）"></textarea>
+            </div>
+        </div>
+        
+        <div class="row mt-3 p-3 bg-light rounded border">
+            <div class="col-md-4 text-center">
+                <div class="text-muted">商品总价</div>
+                <h4 id="displayTotalAmount" class="text-secondary mt-1">¥0.00</h4>
+            </div>
+            <div class="col-md-4 text-center border-start border-end">
+                <div class="text-muted">优惠金额</div>
+                <h4 id="displayDiscountAmount" class="text-danger mt-1">-¥0.00</h4>
+            </div>
+            <div class="col-md-4 text-center">
+                <div class="text-muted">应收金额</div>
+                <h4 id="displayActualAmount" class="text-primary mt-1" style="font-size: 1.5rem;">¥0.00</h4>
+            </div>
+        </div>
+        
+        <input type="hidden" name="total_amount" id="inputTotalAmount" value="0">
+        <input type="hidden" name="actual_amount" id="inputActualAmount" value="0">
+        
+        <div class="mt-4 d-flex justify-content-between">
+            <a href="{{ url_for('sales.list') }}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i>返回
+            </a>
+            <button type="submit" class="btn btn-gold" id="submitBtn">
+                <i class="bi bi-save me-1"></i>确认销售
+            </button>
+        </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="itemSearchModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-search me-2"></i>选择饰品</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <div class="input-group">
+                        <input type="text" class="form-control" id="searchItemInput" placeholder="输入饰品编码或名称搜索...">
+                        <button type="button" class="btn btn-primary" id="searchItemBtn">
+                            <i class="bi bi-search"></i> 搜索
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" id="showAllBtn">
+                            <i class="bi bi-list"></i> 全部
+                        </button>
+                    </div>
+                    <div class="form-text text-muted mt-1">提示：可以搜索饰品编码（如JWL202605020001）或饰品名称</div>
+                </div>
+                <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+                    <table class="table table-hover table-sm">
+                        <thead class="table-light sticky-top">
+                            <tr>
+                                <th width="20%">编码</th>
+                                <th width="20%">名称</th>
+                                <th width="15%">分类</th>
+                                <th width="10%">金重(g)</th>
+                                <th width="15%">建议售价</th>
+                                <th width="10%">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="searchResultsBody">
+                            <tr>
+                                <td colspan="6" class="text-center text-muted py-4">
+                                    <i class="bi bi-search" style="font-size: 2rem;"></i>
+                                    <p class="mt-2 mb-0">请输入关键词搜索或点击"全部"按钮</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let saleItems = [];
+let itemCounter = 0;
+
+const itemSearchModal = new bootstrap.Modal(document.getElementById('itemSearchModal'));
+
+document.getElementById('addItemBtn').addEventListener('click', function() {
+    document.getElementById('searchItemInput').value = '';
+    document.getElementById('searchResultsBody').innerHTML = `
+        <tr>
+            <td colspan="6" class="text-center text-muted py-4">
+                <i class="bi bi-search" style="font-size: 2rem;"></i>
+                <p class="mt-2 mb-0">请输入关键词搜索或点击"全部"按钮</p>
+            </td>
+        </tr>
+    `;
+    itemSearchModal.show();
+});
+
+document.getElementById('searchItemBtn').addEventListener('click', searchItems);
+document.getElementById('searchItemInput').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') searchItems();
+});
+
+document.getElementById('showAllBtn').addEventListener('click', function() {
+    document.getElementById('searchItemInput').value = '';
+    searchItems('', true);
+});
+
+function searchItems(query, showAll = false) {
+    const searchQuery = showAll ? '' : (query || document.getElementById('searchItemInput').value.trim());
+    
+    const tbody = document.getElementById('searchResultsBody');
+    tbody.innerHTML = `
+        <tr>
+            <td colspan="6" class="text-center text-muted py-4">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">加载中...</span>
+                </div>
+                <p class="mt-2 mb-0">正在搜索...</p>
+            </td>
+        </tr>
+    `;
+    
+    const url = showAll ? '/items/search?all=true' : `/items/search?q=${encodeURIComponent(searchQuery)}`;
+    
+    fetch(url)
+        .then(response => response.json())
+        .then(data => {
+            if (data.items.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">
+                            <i class="bi bi-inbox" style="font-size: 2rem;"></i>
+                            <p class="mt-2 mb-0">未找到相关饰品</p>
+                        </td>
+                    </tr>
+                `;
+            } else {
+                tbody.innerHTML = data.items.map(item => {
+                    const isAdded = saleItems.some(i => i.id === item.id);
+                    return `
+                    <tr class="${isAdded ? 'table-secondary' : ''}">
+                        <td class="fw-bold">${item.item_code}</td>
+                        <td>${item.name}</td>
+                        <td>${item.category_name || '-'}</td>
+                        <td>${item.weight ? item.weight.toFixed(3) : '-'}</td>
+                        <td class="text-primary"><strong>¥${item.suggested_price.toFixed(2)}</strong></td>
+                        <td>
+                            ${isAdded ? 
+                                '<span class="badge bg-secondary">已添加</span>' :
+                                `<button type="button" class="btn btn-sm btn-outline-primary" 
+                                    onclick='selectItem(${JSON.stringify(item).replace(/'/g, "\\'")})'>
+                                    选择
+                                </button>`
+                            }
+                        </td>
+                    </tr>
+                `}).join('');
+            }
+        })
+        .catch(error => {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="6" class="text-center text-danger py-4">
+                        <i class="bi bi-exclamation-triangle" style="font-size: 2rem;"></i>
+                        <p class="mt-2 mb-0">搜索失败，请重试</p>
+                    </td>
+                </tr>
+            `;
+        });
+}
+
+function selectItem(item) {
+    const isDuplicate = saleItems.some(i => i.id === item.id);
+    if (isDuplicate) {
+        alert('该饰品已添加到销售单中');
+        return;
+    }
+    
+    const newItem = {
+        ...item,
+        index: itemCounter++,
+        discount: 0,
+        actual_price: item.suggested_price
+    };
+    
+    saleItems.push(newItem);
+    updateItemsTable();
+    itemSearchModal.hide();
+    
+    searchItems(document.getElementById('searchItemInput').value.trim(), !document.getElementById('searchItemInput').value.trim());
+}
+
+function updateItemsTable() {
+    const tbody = document.getElementById('itemsTableBody');
+    const emptyRow = document.getElementById('emptyRow');
+    
+    if (saleItems.length === 0) {
+        if (!emptyRow) {
+            tbody.innerHTML = `
+                <tr id="emptyRow">
+                    <td colspan="8" class="text-center text-muted py-4">
+                        <i class="bi bi-inbox" style="font-size: 2rem;"></i>
+                        <p class="mt-2 mb-0">暂无商品，请点击"添加商品"按钮</p>
+                    </td>
+                </tr>
+            `;
+        }
+        updateTotals();
+        return;
+    }
+    
+    tbody.innerHTML = saleItems.map(item => `
+        <tr data-index="${item.index}">
+            <td>
+                <input type="hidden" name="item_ids[]" value="${item.id}">
+                <input type="hidden" name="item_codes[]" value="${item.item_code}">
+                <input type="hidden" name="item_names[]" value="${item.name}">
+                <input type="hidden" name="weights[]" value="${item.weight || 0}">
+                <input type="hidden" name="gem_weights[]" value="${item.gemstone_weight || 0}">
+                <span class="fw-bold">${item.item_code}</span>
+            </td>
+            <td>${item.name}</td>
+            <td>${item.weight ? item.weight.toFixed(3) : '-'}</td>
+            <td>${item.gemstone_weight ? item.gemstone_weight.toFixed(3) : '-'}</td>
+            <td>
+                ¥<span class="suggested-price">${item.suggested_price.toFixed(2)}</span>
+                <input type="hidden" name="unit_prices[]" value="${item.suggested_price}">
+            </td>
+            <td>
+                <input type="number" step="0.01" class="form-control form-control-sm item-discount" 
+                    style="width: 80px;" value="${item.discount}" min="0" max="100"
+                    data-index="${item.index}">
+                <input type="hidden" name="discounts[]" value="${item.discount}">
+            </td>
+            <td>
+                <strong class="text-primary actual-price">¥${item.actual_price.toFixed(2)}</strong>
+            </td>
+            <td>
+                <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeItem(${item.index})" title="移除">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </td>
+        </tr>
+    `).join('');
+    
+    document.querySelectorAll('.item-discount').forEach(input => {
+        input.addEventListener('change', function() {
+            const index = parseInt(this.dataset.index);
+            let discount = parseFloat(this.value) || 0;
+            
+            if (discount < 0) discount = 0;
+            if (discount > 100) discount = 100;
+            
+            this.value = discount;
+            
+            const item = saleItems.find(i => i.index === index);
+            if (item) {
+                item.discount = discount;
+                item.actual_price = item.suggested_price * (1 - discount / 100);
+                this.nextElementSibling.value = discount;
+                updateTotals();
+            }
+        });
+        
+        input.addEventListener('input', function() {
+            let val = parseFloat(this.value) || 0;
+            if (val < 0) this.value = 0;
+            if (val > 100) this.value = 100;
+        });
+    });
+    
+    updateTotals();
+}
+
+function removeItem(index) {
+    if (confirm('确定要移除该商品吗？')) {
+        saleItems = saleItems.filter(item => item.index !== index);
+        updateItemsTable();
+    }
+}
+
+function updateTotals() {
+    let totalSuggested = 0;
+    let totalDiscount = 0;
+    let totalActual = 0;
+    
+    saleItems.forEach(item => {
+        totalSuggested += item.suggested_price;
+        const itemDiscount = item.suggested_price * (item.discount / 100);
+        totalDiscount += itemDiscount;
+        totalActual += item.actual_price;
+    });
+    
+    const globalDiscountInput = document.getElementById('globalDiscount');
+    const globalDiscount = parseFloat(globalDiscountInput.value) || 0;
+    
+    const finalDiscount = totalDiscount + globalDiscount;
+    const finalActual = totalActual - globalDiscount;
+    
+    document.getElementById('totalSuggestedPrice').textContent = `¥${totalSuggested.toFixed(2)}`;
+    document.getElementById('totalDiscount').textContent = `-¥${finalDiscount.toFixed(2)}`;
+    document.getElementById('totalActualPrice').textContent = `¥${Math.max(0, finalActual).toFixed(2)}`;
+    
+    document.getElementById('displayTotalAmount').textContent = `¥${totalSuggested.toFixed(2)}`;
+    document.getElementById('displayDiscountAmount').textContent = `-¥${finalDiscount.toFixed(2)}`;
+    document.getElementById('displayActualAmount').textContent = `¥${Math.max(0, finalActual).toFixed(2)}`;
+    
+    document.getElementById('inputTotalAmount').value = totalSuggested;
+    document.getElementById('inputActualAmount').value = Math.max(0, finalActual);
+}
+
+document.getElementById('globalDiscount').addEventListener('change', function() {
+    let val = parseFloat(this.value) || 0;
+    if (val < 0) {
+        this.value = 0;
+        val = 0;
+    }
+    updateTotals();
+});
+
+document.getElementById('searchCustomerBtn').addEventListener('click', function() {
+    const phone = document.getElementById('customerPhone').value.trim();
+    if (!phone) {
+        alert('请输入手机号码');
+        return;
+    }
+    
+    fetch(`/customers/search?q=${encodeURIComponent(phone)}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.customers.length > 0) {
+                const customer = data.customers[0];
+                document.getElementById('customerName').value = customer.name;
+            } else {
+                alert('未找到该客户，可继续填写新客户信息');
+            }
+        })
+        .catch(error => {
+            alert('搜索客户失败');
+        });
+});
+
+document.getElementById('saleForm').addEventListener('submit', function(e) {
+    let isValid = true;
+    let firstError = null;
+    
+    if (saleItems.length === 0) {
+        alert('请至少添加一个商品');
+        e.preventDefault();
+        document.getElementById('addItemBtn').focus();
+        return;
+    }
+    
+    const paymentMethod = document.getElementById('paymentMethod');
+    if (!paymentMethod.value) {
+        paymentMethod.classList.add('is-invalid');
+        isValid = false;
+        firstError = paymentMethod;
+    } else {
+        paymentMethod.classList.remove('is-invalid');
+    }
+    
+    const phoneInput = document.getElementById('customerPhone');
+    const phoneError = document.getElementById('phoneError');
+    const phone = phoneInput.value.trim();
+    
+    if (phone) {
+        const phonePattern = /^1[3-9]\d{9}$/;
+        if (!phonePattern.test(phone)) {
+            phoneInput.classList.add('is-invalid');
+            phoneError.textContent = '请输入正确的手机号码格式';
+            phoneError.style.display = 'block';
+            isValid = false;
+            if (!firstError) firstError = phoneInput;
+        } else {
+            phoneInput.classList.remove('is-invalid');
+            phoneError.style.display = 'none';
+        }
+    } else {
+        phoneInput.classList.remove('is-invalid');
+        phoneError.style.display = 'none';
+    }
+    
+    const globalDiscount = document.getElementById('globalDiscount');
+    if (parseFloat(globalDiscount.value) < 0) {
+        globalDiscount.classList.add('is-invalid');
+        isValid = false;
+        if (!firstError) firstError = globalDiscount;
+    } else {
+        globalDiscount.classList.remove('is-invalid');
+    }
+    
+    if (!isValid) {
+        e.preventDefault();
+        if (firstError) firstError.focus();
+        return;
+    }
+    
+    const submitBtn = document.getElementById('submitBtn');
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>处理中...';
+});
+
+document.getElementById('paymentMethod').addEventListener('change', function() {
+    if (this.value) {
+        this.classList.remove('is-invalid');
+    }
+});
+
+document.getElementById('customerPhone').addEventListener('input', function() {
+    const phoneError = document.getElementById('phoneError');
+    this.classList.remove('is-invalid');
+    phoneError.style.display = 'none';
+});
+</script>
+{% endblock %}

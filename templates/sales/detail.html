@@ -1,0 +1,250 @@
+{% extends 'base.html' %}
+
+{% block title %}销售详情 - 珠宝库存管理系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('sales.list') }}">销售管理</a></li>
+                <li class="breadcrumb-item active" aria-current="page">销售详情</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    {% for category, message in messages %}
+      <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+    {% endfor %}
+  {% endif %}
+{% endwith %}
+
+<div class="row mb-3">
+    <div class="col-md-6">
+        <h4>
+            <i class="bi bi-receipt me-2" style="color: var(--primary-gold);"></i>
+            销售详情
+            {% if sale.status == 'completed' %}
+            <span class="badge bg-success ms-2">已完成</span>
+            {% elif sale.status == 'refunded' %}
+            <span class="badge bg-secondary ms-2">已退款</span>
+            {% else %}
+            <span class="badge bg-warning ms-2">{{ sale.status }}</span>
+            {% endif %}
+        </h4>
+    </div>
+    <div class="col-md-6 text-md-end">
+        <span class="badge bg-info">{{ sale.sale_no }}</span>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card mb-3">
+            <div class="card-header">
+                <i class="bi bi-person me-2"></i>客户信息
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label class="text-muted small">客户姓名</label>
+                        <p class="fw-bold">{{ sale.customer_name or '散客' }}</p>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="text-muted small">联系电话</label>
+                        <p>{{ sale.customer_phone or '-' }}</p>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="text-muted small">支付方式</label>
+                        <p>
+                            {% if sale.payment_method %}
+                            <span class="badge bg-light text-dark border">{{ sale.payment_method }}</span>
+                            {% else %}
+                            -
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label class="text-muted small">销售时间</label>
+                        <p>{{ sale.sale_date.strftime('%Y-%m-%d %H:%M:%S') if sale.sale_date else '-' }}</p>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="text-muted small">成交金价</label>
+                        <p>¥{{ "%.2f"|format(sale.gold_price_at_sale) }}/克</p>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="text-muted small">创建人</label>
+                        <p>
+                            {% if creator %}
+                            <span class="badge bg-primary">{{ creator.username }}</span>
+                            {% if creator.real_name %}
+                            <span class="ms-1 text-muted">({{ creator.real_name }})</span>
+                            {% endif %}
+                            {% else %}
+                            -
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+                {% if sale.remarks %}
+                <div class="row">
+                    <div class="col-12">
+                        <label class="text-muted small">备注</label>
+                        <div class="p-3 bg-light rounded">
+                            {{ sale.remarks }}
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <div>
+                    <i class="bi bi-box-seam me-2"></i>销售商品
+                    <span class="badge bg-secondary ms-2">{{ sale_items|length }} 件</span>
+                </div>
+            </div>
+            <div class="card-body">
+                {% if sale_items %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>饰品编码</th>
+                                <th>饰品名称</th>
+                                <th>金重(g)</th>
+                                <th>石重(g)</th>
+                                <th>单价</th>
+                                <th>折扣(%)</th>
+                                <th>实付</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in sale_items %}
+                            <tr>
+                                <td class="fw-bold">{{ item.item_code }}</td>
+                                <td>{{ item.item_name }}</td>
+                                <td>{{ "%.3f"|format(item.gold_weight) if item.gold_weight else '-' }}</td>
+                                <td>{{ "%.3f"|format(item.gemstone_weight) if item.gemstone_weight else '-' }}</td>
+                                <td>¥{{ "%.2f"|format(item.unit_price) }}</td>
+                                <td>{{ item.discount }}%</td>
+                                <td class="text-primary"><strong>¥{{ "%.2f"|format(item.total_price) }}</strong></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-3 text-muted">
+                    <i class="bi bi-inbox" style="font-size: 2rem;"></i>
+                    <p class="mt-2 mb-0">暂无商品明细</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card mb-3">
+            <div class="card-header">
+                <i class="bi bi-calculator me-2"></i>金额明细
+            </div>
+            <div class="card-body">
+                <div class="mb-3 p-3 bg-light rounded border">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">商品总价:</span>
+                        <span class="fw-bold">¥{{ "%.2f"|format(sale.total_amount) }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">优惠金额:</span>
+                        <span class="text-danger">-¥{{ "%.2f"|format(sale.discount_amount) }}</span>
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between">
+                        <span class="fw-bold">应收金额:</span>
+                        <span class="fw-bold text-primary" style="font-size: 1.3rem;">¥{{ "%.2f"|format(sale.actual_amount) }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-lightning me-2"></i>操作
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    {% if sale.status == 'completed' %}
+                    <button type="button" class="btn btn-outline-danger w-100" 
+                        onclick="confirmRefund('{{ sale.id }}', '{{ sale.sale_no }}')">
+                        <i class="bi bi-arrow-return-left me-1"></i>退款
+                    </button>
+                    {% endif %}
+                    <a href="{{ url_for('sales.list') }}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-1"></i>返回列表
+                    </a>
+                    <a href="{{ url_for('sales.create') }}" class="btn btn-outline-primary">
+                        <i class="bi bi-plus-circle me-1"></i>新增销售
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="refundModal" tabindex="-1" aria-labelledby="refundModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="refundModalLabel">
+                    <i class="bi bi-exclamation-triangle text-warning me-2"></i>确认退款
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>确定要对销售单 <strong class="text-primary">{{ sale.sale_no }}</strong> 进行退款操作吗？</p>
+                <div class="alert alert-warning mb-0">
+                    <i class="bi bi-info-circle me-2"></i>
+                    退款后将：
+                    <ul class="mb-0 mt-2">
+                        <li>将该销售单标记为"已退款"</li>
+                        <li>恢复已售出饰品的库存</li>
+                        <li>扣除客户的消费金额</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <form action="{{ url_for('sales.refund', sale_id=sale.id) }}" method="POST" style="display: inline;">
+                    <button type="submit" class="btn btn-danger">
+                        <i class="bi bi-check-lg me-1"></i>确认退款
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+{% if sale.status == 'completed' %}
+const refundModal = new bootstrap.Modal(document.getElementById('refundModal'));
+
+function confirmRefund(saleId, saleNo) {
+    refundModal.show();
+}
+{% endif %}
+</script>
+{% endblock %}

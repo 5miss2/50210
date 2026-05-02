@@ -1,0 +1,165 @@
+{% extends 'base.html' %}
+
+{% block title %}饰品入库 - 珠宝库存管理系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('items.list') }}">饰品管理</a></li>
+                <li class="breadcrumb-item active" aria-current="page">饰品入库</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row mb-3">
+    <div class="col-md-6">
+        <h4><i class="bi bi-plus-circle me-2" style="color: var(--primary-gold);"></i>饰品入库建档</h4>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-info-circle me-2"></i>基本信息
+        <span class="badge bg-info ms-2">系统编码: {{ next_code }}</span>
+    </div>
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('items.create') }}" class="needs-validation" novalidate>
+            <div class="row mb-3">
+                <div class="col-md-4">
+                    <label class="form-label">饰品名称 <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" name="name" placeholder="请输入饰品名称" required>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">分类</label>
+                    <select class="form-select" name="category_id" id="categorySelect">
+                        <option value="">请选择分类</option>
+                        {% for cat in categories %}
+                        <option value="{{ cat.id }}" data-name="{{ cat.name }}">{{ cat.name }}</option>
+                        {% endfor %}
+                    </select>
+                    <input type="hidden" name="category_name" id="categoryName">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">款式</label>
+                    <input type="text" class="form-control" name="style" placeholder="如：戒指、项链、手镯等">
+                </div>
+            </div>
+            
+            <div class="row mb-3">
+                <div class="col-md-4">
+                    <label class="form-label">材质</label>
+                    <select class="form-select" name="material">
+                        <option value="">请选择材质</option>
+                        <option value="黄金">黄金</option>
+                        <option value="铂金">铂金</option>
+                        <option value="K金">K金</option>
+                        <option value="银">银</option>
+                        <option value="其他">其他</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">纯度</label>
+                    <select class="form-select" name="purity">
+                        <option value="">请选择纯度</option>
+                        <option value="999">足金999</option>
+                        <option value="9999">足金9999</option>
+                        <option value="Au750">Au750(18K)</option>
+                        <option value="Au916">Au916(22K)</option>
+                        <option value="Pt950">Pt950</option>
+                        <option value="Pt990">Pt990</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">金重 (克)</label>
+                    <input type="number" step="0.001" class="form-control" name="weight" placeholder="输入金重" min="0">
+                </div>
+            </div>
+            
+            <div class="row mb-3">
+                <div class="col-md-4">
+                    <label class="form-label">宝石种类</label>
+                    <input type="text" class="form-control" name="gemstone" placeholder="如：钻石、红宝石、蓝宝石等">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">石重 (克)</label>
+                    <input type="number" step="0.001" class="form-control" name="gemstone_weight" placeholder="输入石重" min="0">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">尺寸</label>
+                    <input type="text" class="form-control" name="size" placeholder="如：圈号15、链长45cm等">
+                </div>
+            </div>
+            
+            <div class="row mb-3">
+                <div class="col-md-4">
+                    <label class="form-label">颜色</label>
+                    <input type="text" class="form-control" name="color" placeholder="如：黄金色、玫瑰金、白色等">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">进货价 (元)</label>
+                    <input type="number" step="0.01" class="form-control" name="purchase_price" placeholder="输入进货价" min="0">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">成本价 (元)</label>
+                    <input type="number" step="0.01" class="form-control" name="cost_price" placeholder="输入成本价" min="0">
+                </div>
+            </div>
+            
+            <div class="row mb-3">
+                <div class="col-md-4">
+                    <label class="form-label">建议售价 (元)</label>
+                    <input type="number" step="0.01" class="form-control" name="suggested_price" placeholder="输入建议售价" min="0">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">存放位置</label>
+                    <input type="text" class="form-control" name="location" placeholder="如：A柜1层、保险柜等">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">供应商</label>
+                    <input type="text" class="form-control" name="supplier" placeholder="输入供应商名称">
+                </div>
+            </div>
+            
+            <div class="row mb-3">
+                <div class="col-md-4">
+                    <label class="form-label">进货日期</label>
+                    <input type="date" class="form-control" name="purchase_date">
+                </div>
+                <div class="col-md-8">
+                    <label class="form-label">描述</label>
+                    <input type="text" class="form-control" name="description" placeholder="详细描述饰品特征">
+                </div>
+            </div>
+            
+            <div class="row mb-4">
+                <div class="col-12">
+                    <label class="form-label">备注</label>
+                    <textarea class="form-control" name="remarks" rows="2" placeholder="其他备注信息"></textarea>
+                </div>
+            </div>
+            
+            <div class="d-flex justify-content-between">
+                <a href="{{ url_for('items.list') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-1"></i>返回
+                </a>
+                <button type="submit" class="btn btn-gold">
+                    <i class="bi bi-save me-1"></i>确认入库
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('categorySelect').addEventListener('change', function() {
+    const selectedOption = this.options[this.selectedIndex];
+    document.getElementById('categoryName').value = selectedOption.getAttribute('data-name') || '';
+});
+</script>
+{% endblock %}

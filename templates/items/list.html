@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+
+{% block title %}饰品管理 - 珠宝库存管理系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item active" aria-current="page">饰品管理</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row mb-3">
+    <div class="col-md-6">
+        <h4><i class="bi bi-box-seam me-2" style="color: var(--primary-gold);"></i>饰品管理</h4>
+    </div>
+    <div class="col-md-6 text-md-end">
+        <a href="{{ url_for('items.create') }}" class="btn btn-gold">
+            <i class="bi bi-plus-circle me-1"></i>新增饰品
+        </a>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="GET" class="row g-3">
+            <div class="col-md-3">
+                <input type="text" class="form-control" name="q" placeholder="搜索编码/名称..." value="{{ request.args.get('q', '') }}">
+            </div>
+            <div class="col-md-2">
+                <select class="form-select" name="category">
+                    <option value="">全部分类</option>
+                    {% for cat in categories %}
+                    <option value="{{ cat.id }}" {% if request.args.get('category') == cat.id|string %}selected{% endif %}>
+                        {{ cat.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select class="form-select" name="status">
+                    <option value="">全部状态</option>
+                    <option value="available" {% if request.args.get('status') == 'available' %}selected{% endif %}>在库</option>
+                    <option value="sold" {% if request.args.get('status') == 'sold' %}selected{% endif %}>已售出</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-outline-primary w-100">
+                    <i class="bi bi-search me-1"></i>搜索
+                </button>
+            </div>
+            <div class="col-md-1">
+                <a href="{{ url_for('items.list') }}" class="btn btn-outline-secondary w-100">
+                    重置
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-list-ul me-2"></i>饰品列表
+        <span class="badge bg-secondary ms-2">共 {{ items|length }} 件</span>
+    </div>
+    <div class="card-body">
+        {% if items %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>饰品编码</th>
+                        <th>名称</th>
+                        <th>分类</th>
+                        <th>材质</th>
+                        <th>金重(g)</th>
+                        <th>石重(g)</th>
+                        <th>建议售价</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in items %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('items.detail', item_id=item.id) }}" class="text-decoration-none fw-bold">
+                                {{ item.item_code }}
+                            </a>
+                        </td>
+                        <td>{{ item.name }}</td>
+                        <td>{{ item.category_name or '-' }}</td>
+                        <td>{{ item.material or '-' }}</td>
+                        <td>{{ "%.3f"|format(item.weight) if item.weight else '-' }}</td>
+                        <td>{{ "%.3f"|format(item.gemstone_weight) if item.gemstone_weight else '-' }}</td>
+                        <td><strong class="text-primary">¥{{ "%.2f"|format(item.suggested_price) }}</strong></td>
+                        <td>
+                            {% if item.status == 'available' %}
+                            <span class="badge badge-available">在库</span>
+                            {% elif item.status == 'sold' %}
+                            <span class="badge badge-sold">已售出</span>
+                            {% else %}
+                            <span class="badge bg-secondary">{{ item.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <a href="{{ url_for('items.detail', item_id=item.id) }}" class="btn btn-outline-primary" title="查看">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="{{ url_for('items.edit', item_id=item.id) }}" class="btn btn-outline-secondary" title="编辑">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                {% if item.status == 'available' %}
+                                <form action="{{ url_for('items.delete', item_id=item.id) }}" method="POST" onsubmit="return confirm('确定要删除该饰品吗？');" style="display: inline;">
+                                    <button type="submit" class="btn btn-outline-danger" title="删除">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-inbox" style="font-size: 3rem;"></i>
+            <p class="mt-2">暂无饰品数据</p>
+            <a href="{{ url_for('items.create') }}" class="btn btn-gold btn-sm mt-2">
+                <i class="bi bi-plus-circle me-1"></i>立即入库
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

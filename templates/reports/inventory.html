@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+
+{% block title %}库存报表 - 珠宝库存管理系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('reports.index') }}">报表统计</a></li>
+                <li class="breadcrumb-item active" aria-current="page">库存报表</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row mb-3">
+    <div class="col-md-6">
+        <h4><i class="bi bi-box-seam me-2" style="color: var(--primary-gold);"></i>库存报表</h4>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="value">{{ total_items }}</div>
+            <div class="label">饰品总数</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card green">
+            <div class="value">{{ available_items }}</div>
+            <div class="label">在库饰品</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card purple">
+            <div class="value">¥{{ "%.2f"|format(total_value) }}</div>
+            <div class="label">库存成本</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card red">
+            <div class="value">{{ low_stock_items }}</div>
+            <div class="label">库存预警</div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header">
+        <i class="bi bi-info-circle me-2"></i>库存概览
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-4 mb-3">
+                <div class="p-3 bg-light rounded text-center">
+                    <div class="text-muted">已售出饰品</div>
+                    <h3 class="text-secondary mt-2">{{ sold_items }}</h3>
+                </div>
+            </div>
+            <div class="col-md-4 mb-3">
+                <div class="p-3 bg-light rounded text-center">
+                    <div class="text-muted">库存建议价值</div>
+                    <h3 class="text-primary mt-2">¥{{ "%.2f"|format(total_suggested_value) }}</h3>
+                </div>
+            </div>
+            <div class="col-md-4 mb-3">
+                <div class="p-3 bg-light rounded text-center">
+                    <div class="text-muted">预估毛利</div>
+                    <h3 class="text-success mt-2">¥{{ "%.2f"|format(total_suggested_value - total_value) }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-pie-chart me-2"></i>分类库存统计
+    </div>
+    <div class="card-body">
+        {% if category_stats %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>分类</th>
+                        <th>数量</th>
+                        <th>占比</th>
+                        <th>金重总计(g)</th>
+                        <th>成本总计</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for stat in category_stats %}
+                    <tr>
+                        <td class="fw-bold">{{ stat.category_name or '未分类' }}</td>
+                        <td>{{ stat.count }}</td>
+                        <td>
+                            <div class="progress" style="height: 20px;">
+                                <div class="progress-bar" role="progressbar" 
+                                    style="width: {{ (stat.count / total_items * 100) if total_items > 0 else 0 }}%;"
+                                    aria-valuenow="{{ (stat.count / total_items * 100) if total_items > 0 else 0 }}" 
+                                    aria-valuemin="0" 
+                                    aria-valuemax="100">
+                                    {{ "%.1f"|format((stat.count / total_items * 100) if total_items > 0 else 0) }}%
+                                </div>
+                            </div>
+                        </td>
+                        <td>{{ "%.3f"|format(stat.total_weight or 0) }}</td>
+                        <td class="text-primary"><strong>¥{{ "%.2f"|format(stat.total_cost or 0) }}</strong></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-inbox" style="font-size: 3rem;"></i>
+            <p class="mt-2">暂无分类统计数据</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

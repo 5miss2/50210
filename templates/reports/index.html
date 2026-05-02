@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+
+{% block title %}报表统计 - 珠宝库存管理系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item active" aria-current="page">报表统计</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row mb-3">
+    <div class="col-md-6">
+        <h4><i class="bi bi-graph-up me-2" style="color: var(--primary-gold);"></i>报表统计</h4>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4 col-md-6">
+        <div class="card h-100 item-card">
+            <div class="card-body text-center">
+                <div class="display-4 text-primary mb-3">
+                    <i class="bi bi-receipt"></i>
+                </div>
+                <h5 class="card-title">销售报表</h5>
+                <p class="card-text text-muted">
+                    查看销售业绩统计，包括销售金额、销售笔数、优惠金额等数据分析。
+                </p>
+                <a href="{{ url_for('reports.sales') }}" class="btn btn-outline-primary">
+                    查看报表 <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4 col-md-6">
+        <div class="card h-100 item-card">
+            <div class="card-body text-center">
+                <div class="display-4 text-success mb-3">
+                    <i class="bi bi-box-seam"></i>
+                </div>
+                <h5 class="card-title">库存报表</h5>
+                <p class="card-text text-muted">
+                    查看库存统计，包括库存数量、库存价值、分类统计等信息。
+                </p>
+                <a href="{{ url_for('reports.inventory') }}" class="btn btn-outline-success">
+                    查看报表 <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4 col-md-6">
+        <div class="card h-100 item-card">
+            <div class="card-body text-center">
+                <div class="display-4 text-warning mb-3">
+                    <i class="bi bi-arrow-left-right"></i>
+                </div>
+                <h5 class="card-title">置换报表</h5>
+                <p class="card-text text-muted">
+                    查看以旧换新业务统计，包括旧金回收、新品销售、补差金额等。
+                </p>
+                <a href="{{ url_for('reports.exchanges') }}" class="btn btn-outline-warning">
+                    查看报表 <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4 col-md-6">
+        <div class="card h-100 item-card">
+            <div class="card-body text-center">
+                <div class="display-4 text-info mb-3">
+                    <i class="bi bi-currency-exchange"></i>
+                </div>
+                <h5 class="card-title">金价报表</h5>
+                <p class="card-text text-muted">
+                    查看金价历史走势，包括不同时间段的金价变化趋势。
+                </p>
+                <a href="{{ url_for('reports.gold_price') }}" class="btn btn-outline-info">
+                    查看报表 <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
