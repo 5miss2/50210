@@ -151,17 +151,22 @@ def delete(item_id):
 @login_required
 def search():
     query = request.args.get('q', '').strip()
-    if not query:
+    show_all = request.args.get('all', '').lower() == 'true'
+    
+    items_query = JewelryItem.query.filter(JewelryItem.status == 'available')
+    
+    if query:
+        items_query = items_query.filter(
+            db.or_(
+                JewelryItem.item_code.contains(query),
+                JewelryItem.name.contains(query),
+                JewelryItem.category_name.contains(query)
+            )
+        )
+    elif not show_all:
         return jsonify({'items': []})
     
-    items = JewelryItem.query.filter(
-        JewelryItem.status == 'available',
-        db.or_(
-            JewelryItem.item_code.contains(query),
-            JewelryItem.name.contains(query),
-            JewelryItem.category_name.contains(query)
-        )
-    ).limit(20).all()
+    items = items_query.order_by(JewelryItem.created_at.desc()).limit(50).all()
     
     results = [{
         'id': item.id,
@@ -169,6 +174,7 @@ def search():
         'name': item.name,
         'category_name': item.category_name,
         'weight': item.weight,
+        'gemstone_weight': item.gemstone_weight,
         'suggested_price': item.suggested_price,
         'status': item.status
     } for item in items]
